@@ -1,0 +1,47 @@
+<RCC>
+    <qresource prefix="/">
+        <!-- Application icons / toolbar images (copied from the original VB.NET project) -->
+        <file alias="images/audio.png">images/audio.png</file>
+        <file alias="images/audio16.png">images/audio16.png</file>
+        <file alias="images/image16.png">images/image16.png</file>
+        <file alias="images/image32.png">images/image32.png</file>
+
+        <file alias="images/File/open16.png">images/File/open16.png</file>
+        <file alias="images/File/open48.png">images/File/open48.png</file>
+        <file alias="images/File/print16.png">images/File/print16.png</file>
+        <file alias="images/File/print48.png">images/File/print48.png</file>
+        <file alias="images/File/exitapp16.png">images/File/exitapp16.png</file>
+        <file alias="images/File/exitapp48.png">images/File/exitapp48.png</file>
+        <file alias="images/File/Export/txt16.png">images/File/Export/txt16.png</file>
+        <file alias="images/File/Export/txt48.png">images/File/Export/txt48.png</file>
+
+        <file alias="images/Edit/copy32.png">images/Edit/copy32.png</file>
+        <file alias="images/Edit/copy48.png">images/Edit/copy48.png</file>
+        <file alias="images/Edit/selectall32.png">images/Edit/selectall32.png</file>
+        <file alias="images/Edit/selectall48.png">images/Edit/selectall48.png</file>
+
+        <file alias="images/View/resetzoom32.png">images/View/resetzoom32.png</file>
+        <file alias="images/View/resetzoom48.png">images/View/resetzoom48.png</file>
+        <file alias="images/View/zoomin32.png">images/View/zoomin32.png</file>
+        <file alias="images/View/zoomin48.png">images/View/zoomin48.png</file>
+        <file alias="images/View/zoomout32.png">images/View/zoomout32.png</file>
+        <file alias="images/View/zoomout48.png">images/View/zoomout48.png</file>
+
+        <file alias="images/Tools/options32.png">images/Tools/options32.png</file>
+        <file alias="images/Tools/options48.png">images/Tools/options48.png</file>
+        <file alias="images/Tools/speech32.png">images/Tools/speech32.png</file>
+        <file alias="images/Tools/speech48.png">images/Tools/speech48.png</file>
+
+        <file alias="images/Help/about16.png">images/Help/about16.png</file>
+        <file alias="images/Help/about48.png">images/Help/about48.png</file>
+        <file alias="images/Help/donate16.png">images/Help/donate16.png</file>
+        <file alias="images/Help/donate48.png">images/Help/donate48.png</file>
+        <file alias="images/Help/onlinehelp16.png">images/Help/onlinehelp16.png</file>
+        <file alias="images/Help/onlinehelp48.png">images/Help/onlinehelp48.png</file>
+        <file alias="images/Help/website16.png">images/Help/website16.png</file>
+        <file alias="images/Help/website48.png">images/Help/website48.png</file>
+
+        <!-- License text shown in the About dialog -->
+        <file alias="Resources/License.txt">License.txt</file>
+    </qresource>
+</RCC>
