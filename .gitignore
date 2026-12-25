@@ -1,1 +1,4 @@
 build/
+
+# SARibbon generated file (created by configure_file at build time)
+3rdparty/SARibbon/src/SARibbonBar/SARibbonBarVersionInfo.h

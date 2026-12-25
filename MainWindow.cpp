@@ -18,22 +18,32 @@
 #include <QStatusBar>
 #include <QTextEdit>
 #include <QTextStream>
-#include <QToolBar>
+#include <QToolButton>
 #include <QTextToSpeech>
 #include <QVBoxLayout>
 #include <QWidgetAction>
 
+#include <SARibbonBar.h>
+#include <SARibbonCategory.h>
+#include <SARibbonPanel.h>
+
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent)
+    : SARibbonMainWindow(parent,
+                         SARibbonMainWindowStyleFlag::UseNativeFrame
+                             | SARibbonMainWindowStyleFlag::UseRibbonMenuBar)
 {
     setWindowTitle(tr("Document.Viewer"));
-    setUnifiedTitleAndToolBarOnMac(true);
 
     m_docWidget = new DocumentWidget(this);
     setCentralWidget(m_docWidget);
 
-    buildMenuBar();
-    buildToolBar();
+    // Recent documents menu (owned by MainWindow, reused by the application button).
+    m_recentMenu = new QMenu(tr("&Recent Documents"), this);
+
+    // Create all actions (shared between the application button menu and ribbon panels).
+    createActions();
+
+    buildRibbon();
     buildStatusBar();
 
     // Persisted state
@@ -68,129 +78,167 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow() = default;
 
-void MainWindow::buildMenuBar()
+void MainWindow::createActions()
 {
-    QMenuBar *bar = menuBar();
-
     // ---------- File ----------
-    QMenu *fileMenu = bar->addMenu(tr("&File"));
-
-    m_openAct = fileMenu->addAction(tr("&Open..."), this, &MainWindow::open);
+    m_openAct = new QAction(tr("&Open..."), this);
     m_openAct->setShortcut(QKeySequence::Open);
     m_openAct->setIcon(QIcon::fromTheme("document-open",
                                         QIcon(":/images/File/open16.png")));
+    connect(m_openAct, &QAction::triggered, this, &MainWindow::open);
 
-    m_recentMenu = fileMenu->addMenu(tr("&Recent Documents"));
-    updateRecentMenu();
-    fileMenu->addSeparator();
-
-    m_exportTextAct = fileMenu->addAction(tr("E&xport Text File..."),
-                                          this, &MainWindow::exportText);
+    m_exportTextAct = new QAction(tr("E&xport Text File..."), this);
     m_exportTextAct->setIcon(QIcon::fromTheme("document-export",
                                               QIcon(":/images/File/Export/txt16.png")));
+    connect(m_exportTextAct, &QAction::triggered, this, &MainWindow::exportText);
 
-    m_printAct = fileMenu->addAction(tr("&Print..."), this, &MainWindow::print);
+    m_printAct = new QAction(tr("&Print..."), this);
     m_printAct->setShortcut(QKeySequence::Print);
     m_printAct->setIcon(QIcon::fromTheme("document-print",
                                          QIcon(":/images/File/print16.png")));
+    connect(m_printAct, &QAction::triggered, this, &MainWindow::print);
 
-    fileMenu->addSeparator();
-
-    m_exitAct = fileMenu->addAction(tr("E&xit"), this, &QWidget::close);
+    m_exitAct = new QAction(tr("E&xit"), this);
     m_exitAct->setShortcut(QKeySequence::Quit);
     m_exitAct->setIcon(QIcon::fromTheme("application-exit",
                                         QIcon(":/images/File/exitapp16.png")));
+    connect(m_exitAct, &QAction::triggered, this, &QWidget::close);
 
     // ---------- Edit ----------
-    QMenu *editMenu = bar->addMenu(tr("&Edit"));
-
-    m_copyAct = editMenu->addAction(tr("&Copy"), this, &MainWindow::copy);
+    m_copyAct = new QAction(tr("&Copy"), this);
     m_copyAct->setShortcut(QKeySequence::Copy);
     m_copyAct->setIcon(QIcon::fromTheme("edit-copy",
                                         QIcon(":/images/Edit/copy32.png")));
+    connect(m_copyAct, &QAction::triggered, this, &MainWindow::copy);
 
-    m_selectAllAct = editMenu->addAction(tr("Select &All"),
-                                         this, &MainWindow::selectAll);
+    m_selectAllAct = new QAction(tr("Select &All"), this);
     m_selectAllAct->setShortcut(QKeySequence::SelectAll);
     m_selectAllAct->setIcon(QIcon::fromTheme("edit-select-all",
                                              QIcon(":/images/Edit/selectall32.png")));
+    connect(m_selectAllAct, &QAction::triggered, this, &MainWindow::selectAll);
 
     // ---------- View ----------
-    QMenu *viewMenu = bar->addMenu(tr("&View"));
-
-    m_zoomInAct = viewMenu->addAction(tr("Zoom &In"), this, &MainWindow::zoomIn);
+    m_zoomInAct = new QAction(tr("Zoom &In"), this);
     m_zoomInAct->setShortcut(QKeySequence::ZoomIn);
     m_zoomInAct->setIcon(QIcon::fromTheme("zoom-in",
                                           QIcon(":/images/View/zoomin32.png")));
+    connect(m_zoomInAct, &QAction::triggered, this, &MainWindow::zoomIn);
 
-    m_zoomOutAct = viewMenu->addAction(tr("Zoom &Out"), this, &MainWindow::zoomOut);
+    m_zoomOutAct = new QAction(tr("Zoom &Out"), this);
     m_zoomOutAct->setShortcut(QKeySequence::ZoomOut);
     m_zoomOutAct->setIcon(QIcon::fromTheme("zoom-out",
                                            QIcon(":/images/View/zoomout32.png")));
+    connect(m_zoomOutAct, &QAction::triggered, this, &MainWindow::zoomOut);
 
-    m_resetZoomAct = viewMenu->addAction(tr("&Reset Zoom"),
-                                         this, &MainWindow::resetZoom);
+    m_resetZoomAct = new QAction(tr("&Reset Zoom"), this);
     m_resetZoomAct->setIcon(QIcon::fromTheme("zoom-fit-best",
                                              QIcon(":/images/View/resetzoom32.png")));
+    connect(m_resetZoomAct, &QAction::triggered, this, &MainWindow::resetZoom);
 
     // ---------- Tools ----------
-    QMenu *toolsMenu = bar->addMenu(tr("&Tools"));
-
-    m_speechAct = toolsMenu->addAction(tr("&Speech"), this, &MainWindow::toggleSpeech);
+    m_speechAct = new QAction(tr("&Speech"), this);
     m_speechAct->setIcon(QIcon::fromTheme("text-to-speech",
                                           QIcon(":/images/Tools/speech32.png")));
+    connect(m_speechAct, &QAction::triggered, this, &MainWindow::toggleSpeech);
 
-    toolsMenu->addSeparator();
-
-    m_optionsAct = toolsMenu->addAction(tr("&Options..."), this, &MainWindow::options);
+    m_optionsAct = new QAction(tr("&Options..."), this);
     m_optionsAct->setIcon(QIcon::fromTheme("preferences-system",
                                            QIcon(":/images/Tools/options32.png")));
+    connect(m_optionsAct, &QAction::triggered, this, &MainWindow::options);
 
     // ---------- Help ----------
-    QMenu *helpMenu = bar->addMenu(tr("&Help"));
-
-    m_onlineHelpAct = helpMenu->addAction(tr("&Online Help"),
-                                          [this] { openHelpUrl("http://documentviewer.codeplex.com"); });
+    m_onlineHelpAct = new QAction(tr("&Online Help"), this);
     m_onlineHelpAct->setIcon(QIcon::fromTheme("help-contents",
                                               QIcon(":/images/Help/onlinehelp16.png")));
+    connect(m_onlineHelpAct, &QAction::triggered,
+            this, [this] { openHelpUrl("http://documentviewer.codeplex.com"); });
 
-    m_websiteAct = helpMenu->addAction(tr("&Website"),
-                                       [this] { openHelpUrl("http://semagsoft.com"); });
+    m_websiteAct = new QAction(tr("&Website"), this);
     m_websiteAct->setIcon(QIcon::fromTheme("text-html",
                                            QIcon(":/images/Help/website16.png")));
+    connect(m_websiteAct, &QAction::triggered,
+            this, [this] { openHelpUrl("http://semagsoft.com"); });
 
-    m_donateAct = helpMenu->addAction(tr("&Donate"),
-                                      [this] {
-                                          openHelpUrl(
-                                              "https://www.paypal.com/cgi-bin/webscr?"
-                                              "cmd=_donations&business=K4QJBR4UJ3W5E&lc=US"
-                                              "&item_name=Semagsoft&currency_code=USD"
-                                              "&bn=PP%2dDonationsBF%3abtn_donateCC_LG%2egif%3aNonHosted");
-                                      });
+    m_donateAct = new QAction(tr("&Donate"), this);
     m_donateAct->setIcon(QIcon::fromTheme("emblem-donations",
                                           QIcon(":/images/Help/donate16.png")));
+    connect(m_donateAct, &QAction::triggered, this, [this] {
+        openHelpUrl(
+            "https://www.paypal.com/cgi-bin/webscr?"
+            "cmd=_donations&business=K4QJBR4UJ3W5E&lc=US"
+            "&item_name=Semagsoft&currency_code=USD"
+            "&bn=PP%2dDonationsBF%3abtn_donateCC_LG%2egif%3aNonHosted");
+    });
 
-    helpMenu->addSeparator();
-
-    m_aboutAct = helpMenu->addAction(tr("&About"), this, &MainWindow::about);
+    m_aboutAct = new QAction(tr("&About"), this);
     m_aboutAct->setIcon(QIcon::fromTheme("help-about",
                                          QIcon(":/images/Help/about16.png")));
+    connect(m_aboutAct, &QAction::triggered, this, &MainWindow::about);
 }
 
-void MainWindow::buildToolBar()
+void MainWindow::buildRibbon()
 {
-    QToolBar *toolBar = addToolBar(tr("Main"));
-    toolBar->setObjectName("MainToolBar");
-    toolBar->addAction(m_openAct);
-    toolBar->addSeparator();
-    toolBar->addAction(m_printAct);
-    toolBar->addSeparator();
-    toolBar->addAction(m_copyAct);
-    toolBar->addAction(m_selectAllAct);
-    toolBar->addSeparator();
-    toolBar->addAction(m_zoomInAct);
-    toolBar->addAction(m_zoomOutAct);
-    toolBar->addAction(m_resetZoomAct);
+    SARibbonBar *ribbon = ribbonBar();
+    // Compact two-row (WPS-style) ribbon: keeps the UI dense for a document viewer.
+    ribbon->setRibbonStyle(SARibbonBar::RibbonStyleCompactTwoRow);
+
+    // The "File" application button (top-left orb) replaces the old File menu.
+    buildApplicationButton();
+
+    // ---------- Home ----------
+    SARibbonCategory *home = ribbon->addCategoryPage(tr("&Home"));
+
+    SARibbonPanel *clipboard = home->addPanel(tr("Clipboard"));
+    clipboard->addLargeAction(m_copyAct);
+    clipboard->addSmallAction(m_selectAllAct);
+
+    SARibbonPanel *zoomPanel = home->addPanel(tr("Zoom"));
+    zoomPanel->addLargeAction(m_zoomInAct);
+    zoomPanel->addLargeAction(m_zoomOutAct);
+    zoomPanel->addLargeAction(m_resetZoomAct);
+
+    // ---------- Tools ----------
+    SARibbonCategory *tools = ribbon->addCategoryPage(tr("&Tools"));
+    SARibbonPanel *toolsPanel = tools->addPanel(tr("Tools"));
+    toolsPanel->addLargeAction(m_speechAct);
+    toolsPanel->addSmallAction(m_optionsAct);
+
+    // ---------- Help ----------
+    SARibbonCategory *help = ribbon->addCategoryPage(tr("&Help"));
+    SARibbonPanel *helpPanel = help->addPanel(tr("Help"));
+    helpPanel->addSmallAction(m_onlineHelpAct);
+    helpPanel->addSmallAction(m_websiteAct);
+    helpPanel->addSmallAction(m_donateAct);
+    helpPanel->addSmallAction(m_aboutAct);
+
+    buildQuickAccessBar();
+}
+
+void MainWindow::buildApplicationButton()
+{
+    SARibbonBar *ribbon = ribbonBar();
+
+    m_applicationButton = new QToolButton(this);
+    m_applicationButton->setText(tr("&File"));
+    m_applicationButton->setPopupMode(QToolButton::MenuButtonPopup);
+
+    m_applicationMenu = new QMenu(this);
+    m_applicationMenu->addAction(m_openAct);
+    m_applicationMenu->addMenu(m_recentMenu);
+    m_applicationMenu->addAction(m_exportTextAct);
+    m_applicationMenu->addAction(m_printAct);
+    m_applicationMenu->addSeparator();
+    m_applicationMenu->addAction(m_exitAct);
+
+    m_applicationButton->setMenu(m_applicationMenu);
+    ribbon->setApplicationButton(m_applicationButton);
+}
+
+void MainWindow::buildQuickAccessBar()
+{
+    SARibbonQuickAccessBar *quick = ribbonBar()->quickAccessBar();
+    quick->addAction(m_openAct);
+    quick->addAction(m_printAct);
 }
 
 void MainWindow::buildStatusBar()
