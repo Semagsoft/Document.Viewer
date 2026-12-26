@@ -2,3 +2,6 @@ build/
 
 # SARibbon generated file (created by configure_file at build time)
 3rdparty/SARibbon/src/SARibbonBar/SARibbonBarVersionInfo.h
+
+# SARibbon vendored submodule (build artifacts may mark it dirty)
+3rdparty/SARibbon/
